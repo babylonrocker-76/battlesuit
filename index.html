@@ -146,6 +146,8 @@ body.pil #stats,body.pil #res,body.pil #keys{display:none}body.pil #cross{border
 
 <script src="vendor/babylon.js"></script>
 <script>window.BABYLON||document.write('<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.37.2/babylon.js"><\/script>')</script>
+<script src="vendor/babylon.glTF2FileLoader.js"></script>
+<script>BABYLON.SceneLoader&&BABYLON.SceneLoader.IsPluginForExtensionAvailable&&BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb')||document.write('<script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@9.37.2/babylon.glTF2FileLoader.min.js"><\/script>')</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -229,6 +231,41 @@ function boxG(w,h,d,x,z,m,ry=0,o={}){return box(w,h,d,x,H(x,z)+h/2-(o.sink||0),z
 function cyl(dia,h,x,y,z,m,o={}){const c=MB.CreateCylinder('c',{diameter:dia,height:h,tessellation:o.tess||14},scene);c.position.set(x,y,z);c.rotation.set(o.rx||0,o.ry||0,o.rz||0);c.material=m;c.isPickable=false;if(o.col!==false)addCol(x,z,dia/2*.85,dia/2*.85,0,y+h/2,y-h/2);statics.push(c);return c}
 const R=(a,b)=>a+Math.random()*(b-a);
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};const rr=(a,b)=>a+rnd()*(b-a);
+
+/* ---------- modelli 3D (glTF, cartella assets/models, vedi CREDITS.md) ---------- */
+const MOD={ok:false,t:{},mats:[]};
+const MODEL_FILES=['mech_George','mech_Stan','mech_Mike','mech_Leela','drone_eye','walker_quad','prop_crate','prop_crate_l','prop_barrel','prop_cell','prop_ammo','prop_health','prop_keycard','prop_chest','prop_dish','gun_rifle','gun_sniper','gun_revolver','gun_pistol'];
+function stdMat(pm){if(!(pm instanceof BABYLON.PBRMaterial))return pm;const m=new BABYLON.StandardMaterial(pm.name+'_s',scene);
+  if(pm.albedoTexture)m.diffuseTexture=pm.albedoTexture;else m.diffuseColor=pm.albedoColor.clone();
+  if(pm.emissiveTexture){m.emissiveTexture=pm.emissiveTexture}else if(pm.emissiveColor)m.emissiveColor=pm.emissiveColor.clone();
+  m.specularColor=new C3(.09,.09,.09);m.specularPower=24;MOD.mats.push(m);return m}
+async function loadModels(){
+  if(!BABYLON.SceneLoader||!BABYLON.SceneLoader.IsPluginForExtensionAvailable||!BABYLON.SceneLoader.IsPluginForExtensionAvailable('.glb')){console.warn('Caricatore glTF assente: uso le forme base');return}
+  try{await Promise.all(MODEL_FILES.map(async f=>{
+    const c=await BABYLON.SceneLoader.LoadAssetContainerAsync('assets/models/',f+'.glb',scene);c.addAllToScene();
+    for(const g of c.animationGroups)g.stop();
+    const root=c.meshes.find(m=>m.name==='__root__');root.computeWorldMatrix(true);
+    const all=root.getDescendants(false);all.forEach(n=>n.computeWorldMatrix(true));
+    const sock={};for(const n of all)if(n.name.includes('__')&&!(n instanceof BABYLON.AbstractMesh&&n.getTotalVertices()>0)){const[p,k]=n.name.split('__');(sock[p]=sock[p]||{})[k]=n.getAbsolutePosition().clone()}
+    const ms=all.filter(n=>n instanceof BABYLON.Mesh&&n.getTotalVertices()>0);
+    for(const m of ms){m.setParent(null);m.bakeCurrentTransformIntoVertices();m.refreshBoundingInfo();m.material=stdMat(m.material);m.isPickable=false;m.receiveShadows=false}
+    let list;
+    if(f.startsWith('mech_'))list=ms.map(m=>[m.name,m]);
+    else{const mm=ms.length>1?BABYLON.Mesh.MergeMeshes(ms,true,true,undefined,false,true):ms[0];mm.name=f;list=[[f,mm]]}
+    for(const[n,m]of list){m.refreshBoundingInfo();m.setEnabled(false);m.isPickable=false;const bb=m.getBoundingInfo().boundingBox;MOD.t[n]={mesh:m,sock:sock[n]||{},min:bb.minimum.clone(),max:bb.maximum.clone()}}
+    for(const n of all)if(!n.isDisposed()&&!ms.includes(n)&&!list.some(l=>l[1]===n))n.dispose();root.dispose();
+    for(const g of c.animationGroups)g.dispose()}));
+    MOD.ok=true}catch(e){console.warn('Modelli 3D non caricati (serve un server http), uso le forme base',e)}}
+// copia di un modello; o.fit = dimensione massima voluta, o.ground = appoggia la base a y=0
+function inst(name,parent,o={}){const t=MOD.t[name];if(!t)return null;const m=t.mesh.clone(name+'_i',null);m.setEnabled(true);m.isPickable=false;
+  if(o.fit){const s=t.max.subtract(t.min);m.scaling.setAll(o.fit/Math.max(s.x,s.y,s.z))}else if(o.s)m.scaling.setAll(o.s);
+  if(parent)m.parent=parent;return m}
+function modSize(name){const t=MOD.t[name];return t.max.subtract(t.min)}
+// oggetto statico appoggiato al terreno
+function prop(name,x,z,o={}){const n=new BABYLON.TransformNode('prop',scene);const m=inst(name,n,o);const t=MOD.t[name];const sc=m.scaling.x;
+  m.position.y=-t.min.y*sc-(o.sink||0);n.position.set(x,(o.y!=null?o.y:H(x,z)),z);n.rotation.set(o.rx||0,o.ry||0,o.rz||0);
+  if(o.col!==false){const s=modSize(name).scale(sc);addCol(x,z,s.x/2*.8,s.z/2*.8,o.ry||0,n.position.y+s.y-(o.sink||0))}
+  if(!o.dyn){n.computeWorldMatrix(true);m.computeWorldMatrix(true);m.freezeWorldMatrix()}return n}
 
 /* ---------- particelle ---------- */
 const fires=[];
@@ -328,7 +365,14 @@ function setKeys(){$('#keys').innerHTML=S.piloting?'<kbd>Clic sx</kbd>mani e bra
 const pickups=[];
 function tagIt(mesh,it){mesh.isPickable=true;mesh.metadata={it};mesh.getChildMeshes().forEach(c=>{c.isPickable=true;c.metadata={it}})}
 function pickup(kind,ref,x,z,o={}){const y=(o.y!=null?o.y:H(x,z));let root,label;
-  if(kind==='part'){const d=PARTS[ref];const s={torso:2,gambe:2.2,braccio:1.5,mano:1.2,spalla:1.3,schiena:1.7}[d.slot];
+  if(MOD.ok){const md=kind==='part'?(PARTS[ref].slot==='torso'||PARTS[ref].slot==='gambe'?'prop_crate_l':'prop_crate'):kind==='res'?{rottami:'prop_barrel',elettronica:'prop_ammo',celle:'prop_cell'}[ref]:kind==='research'?'prop_keycard':ref==='kit'?'prop_health':ref==='datapad'?'prop_keycard':'prop_chest';
+    const fit=kind==='part'?{torso:2.6,gambe:2.8,braccio:2,mano:1.6,spalla:1.7,schiena:2.2}[PARTS[ref].slot]:kind==='res'?(ref==='rottami'?1:.8):kind==='research'||ref==='datapad'?.5:.75;
+    root=new BABYLON.Mesh('pk',scene);const m=inst(md,root,{fit});const t=MOD.t[md];m.position.y=-t.min.y*m.scaling.y;root.position.set(x,y,z);root.rotation.y=rr(0,3);
+    if(kind==='res'&&ref==='rottami')root.rotation.z=rr(-.2,.2);
+    if(kind==='part'){const s=modSize(md).scale(m.scaling.x);const st=MB.CreateBox('pks',{width:s.x*1.02,height:.12,depth:s.z*1.02},scene);st.material=M.orange;st.parent=root;st.position.y=s.y*.62}
+    if(kind==='research'||ref==='datapad'){const l=MB.CreateBox('pil',{width:.36,height:.03,depth:.24},scene);l.material=kind==='research'?M.alien:M.cy;l.parent=root;l.position.y=.02}
+    label=kind==='part'?`Raccogli parte: ${PARTS[ref].name}`:kind==='res'?`Raccogli ${{rottami:'rottami',elettronica:'componenti elettronici',celle:'cella energetica'}[ref]}`:kind==='research'?`Raccogli ${RESEARCH[ref]}`:`Raccogli ${ITEMS[ref]}`}
+  else   if(kind==='part'){const d=PARTS[ref];const s={torso:2,gambe:2.2,braccio:1.5,mano:1.2,spalla:1.3,schiena:1.7}[d.slot];
     root=MB.CreateBox('pk',{width:s*1.4,height:s*.8,depth:s},scene);root.material=M.crate;root.position.set(x,y+s*.4,z);root.rotation.y=rr(0,3);
     const st=MB.CreateBox('pks',{width:s*1.42,height:.18,depth:s*1.02},scene);st.material=M.orange;st.parent=root;st.position.y=s*.15;label=`Raccogli parte: ${d.name}`}
   else if(kind==='res'){const m={rottami:M.rust,elettronica:M.cont2,celle:M.cy}[ref];root=MB.CreateBox('pr',{width:.9,height:.5,depth:.7},scene);root.material=m;root.position.set(x,y+.25,z);root.rotation.set(rr(-.3,.3),rr(0,3),rr(-.3,.3));
@@ -374,7 +418,9 @@ function buildWreck(){
   // carico sparso e il Telaio da esame distrutto
   for(let i=0;i<14;i++){const x=rr(-5,28),z=rr(-16,16);if(Math.hypot(x-10,z-3)<5)continue;boxG(rr(1,2.6),rr(.8,1.8),rr(1,2.6),x,z,i%3?M.metal:M.crate,rr(0,3),{sink:.2})}
   boxG(6,2.6,2.5,22,-9,M.cont2,.6,{sink:.3});boxG(6,2.6,2.5,25,7,M.cont1,-.9,{sink:.4,rz:.15});
-  box(3,2.3,2.2,16,H(16,-14)+.9,-14,M.cont3,.4,{rz:.5});cyl(1,3,14,H(14,-11)+.5,-11,M.cont3,{rz:Math.PI/2,ry:1.2});box(1,3.2,1,18.5,H(18.5,-12)+.4,-12,M.olive,.2,{rz:1.3});
+  if(MOD.ok){prop('Stan_torso',16,-14,{s:MS,ry:.4,rz:1.35,sink:1.2});prop('Stan_legs',19.5,-11,{s:MS,ry:2.2,rx:-1.45,sink:1});prop('Stan_armL',13.5,-11,{s:MS,ry:1.2,rz:.4,col:false,sink:.4});
+    prop('prop_crate',9,-15,{fit:2.2,ry:.3});prop('prop_crate_l',24,-3,{fit:3.4,ry:-.5});prop('prop_barrel',3,-12,{fit:1.1,rz:1.5,ry:.7,sink:.35});prop('prop_barrel',4.5,-13,{fit:1.1});prop('prop_chest',-5,10,{fit:1.8,ry:1})}
+  else{  box(3,2.3,2.2,16,H(16,-14)+.9,-14,M.cont3,.4,{rz:.5});cyl(1,3,14,H(14,-11)+.5,-11,M.cont3,{rz:Math.PI/2,ry:1.2});box(1,3.2,1,18.5,H(18.5,-12)+.4,-12,M.olive,.2,{rz:1.3});}
   // solco dell'impatto e detriti
   for(let i=0;i<40;i++){const x=rr(-70,20),z=rr(-22,22);boxG(rr(.3,1.4),rr(.1,.6),rr(.3,1.4),x,z,rnd()<.5?M.burnt:M.hullD,rr(0,3),{sink:.1,col:false,rz:rr(-.5,.5)})}}
 
@@ -391,13 +437,16 @@ function buildDepot(){const cx=-160,cz=120;
   // capannone
   const sx=cx+16,sz=cz+18;boxG(.4,8,20,sx-10,sz,M.olive);boxG(.4,8,20,sx+10,sz,M.olive);boxG(20,.4,.4,sx,sz-10,M.olive,0,{sink:-7.6});box(21,.5,21,sx,H(sx,sz)+8.2,sz,M.rust,0,{col:false,rz:.03});boxG(20.4,8,.4,sx,sz+10,M.olive);
   // Telaio da addestramento distrutto
-  box(3.4,2.6,2.4,cx-6,H(cx-6,cz+22)+1,cz+22,M.cont3,.4,{rz:1.2});cyl(1,4,cx-2,H(cx-2,cz+25)+.5,cz+25,M.metal,{rz:Math.PI/2,ry:.8});box(1,4,1,cx-9,H(cx-9,cz+26)+.4,cz+26,M.metal,0,{rz:1.4});
+  if(MOD.ok){prop('Mike_torso',cx-6,cz+22,{s:MS,ry:.4,rz:-1.3,sink:1.1});prop('Mike_legs',cx-2,cz+26,{s:MS,ry:.8,rx:1.5,sink:.9});prop('Mike_armR',cx-9,cz+25,{s:MS,ry:2.4,col:false,sink:.3});
+    for(let i=0;i<8;i++)prop(i%3?'prop_crate':'prop_crate_l',cx+20+(i%4)*4.2,cz-28+(i>>2)*4,{fit:i%3?2:3.4,ry:rr(-.1,.1)});for(let i=0;i<6;i++)prop(i%2?'prop_barrel':'prop_cell',cx-28+rr(-3,3),cz+6+i*2.2,{fit:i%2?1.3:1})}
+  else{  box(3.4,2.6,2.4,cx-6,H(cx-6,cz+22)+1,cz+22,M.cont3,.4,{rz:1.2});cyl(1,4,cx-2,H(cx-2,cz+25)+.5,cz+25,M.metal,{rz:Math.PI/2,ry:.8});box(1,4,1,cx-9,H(cx-9,cz+26)+.4,cz+26,M.metal,0,{rz:1.4});}
   fire(cx-6,H(cx-6,cz+22)+1.5,cz+22,.6)}
 function buildDebris(){const cx=60,cz=-180;
   for(let i=0;i<26;i++){const a=rr(0,6.28),r=rr(4,44),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;const p=MB.CreatePolyhedron('sh',{type:i%4,size:rr(.6,2.2)},scene);p.scaling.y=rr(1.5,3.5);p.position.set(x,H(x,z)+rr(.2,1.5),z);p.rotation.set(rr(-.6,.6),rr(0,3),rr(-.6,.6));p.material=i%3?M.alienD:M.alien;p.isPickable=false;statics.push(p);addCol(x,z,1,1,0,H(x,z)+3)}
   const pts=[];for(let a=-.55;a<=.6;a+=.05)pts.push(new V3(cx-20+Math.cos(a)*55-55,0,cz+Math.sin(a)*55));const tube=MB.CreateTube('ringfrag',{path:pts,radius:4,tessellation:10},scene);
   tube.position.y=H(cx-20,cz)-1.5;tube.rotation.z=.12;tube.material=M.metal;tube.isPickable=false;statics.push(tube);for(const p of pts)addCol(p.x,p.z,3,3,0,H(p.x,p.z)+7);
   for(let i=0;i<5;i++){const x=cx+rr(-30,30),z=cz+rr(-30,30);boxG(rr(2,5),rr(.4,1.2),rr(2,5),x,z,M.hullD,rr(0,3),{sink:.2,rz:rr(-.4,.4)})}
+  if(MOD.ok){prop('walker_quad',cx+14,cz+10,{fit:5,ry:.6,rz:.5,sink:.8});prop('walker_quad',cx-18,cz-12,{fit:5,ry:2.4,rx:-.4,sink:.6})}
   fire(cx-2,H(cx-2,cz+4)+.3,cz+4,1.2)}
 
 /* ---------- siti per la base ---------- */
@@ -444,12 +493,16 @@ function populate(){
 
 /* ---------- droni Vael ---------- */
 const drones=[];
-function makeDrone(cx,cz,r){const n=new BABYLON.TransformNode('drone',scene);const b=MB.CreateSphere('db',{diameter:2.4,segments:10},scene);b.material=M.alienD;b.parent=n;b.scaling.y=.7;
+function makeDrone(cx,cz,r){const n=new BABYLON.TransformNode('drone',scene);let rg,spin=true;
+  if(MOD.ok){rg=inst('drone_eye',n,{fit:3});const t=MOD.t.drone_eye;rg.position.y=-(t.min.y+t.max.y)/2*rg.scaling.y;spin=false;
+    const e=MB.CreateSphere('de',{diameter:.5,segments:8},scene);e.material=mat('deye','#300',{em:'#ff3020'});e.parent=n;e.position.set(0,.1,1.35);e.isPickable=false}
+  else{const b=MB.CreateSphere('db',{diameter:2.4,segments:10},scene);b.material=M.alienD;b.parent=n;b.scaling.y=.7;
   const e=MB.CreateSphere('de',{diameter:.9,segments:8},scene);e.material=mat('deye','#300',{em:'#ff3020'});e.parent=n;e.position.z=1;
-  const rg=MB.CreateTorus('dr',{diameter:3.6,thickness:.22,tessellation:24},scene);rg.material=M.alien;rg.parent=n;
-  for(const m of[b,e,rg])m.isPickable=false;const d={n,cx,cz,r,a:rr(0,6.28),sp:rr(.12,.3)*(rnd()<.5?-1:1),h:rr(7,14),hp:70,alive:true,rg,flash:0,dead:0};drones.push(d);return d}
+  rg=MB.CreateTorus('dr',{diameter:3.6,thickness:.22,tessellation:24},scene);rg.material=M.alien;rg.parent=n;
+  for(const m of[b,e,rg])m.isPickable=false}
+  const d={n,cx,cz,r,a:rr(0,6.28),sp:rr(.12,.3)*(rnd()<.5?-1:1),h:rr(7,14),hp:70,alive:true,rg,spin,flash:0,dead:0};drones.push(d);return d}
 function droneFX(dt,t){for(const d of drones){if(!d.alive){d.dead-=dt;if(d.dead<=0){d.alive=true;d.hp=70;d.n.setEnabled(true)}continue}
-  d.a+=d.sp*dt;const x=d.cx+Math.cos(d.a)*d.r,z=d.cz+Math.sin(d.a)*d.r;d.n.position.set(x,H(x,z)+d.h+Math.sin(t*1.3+d.r)*.8,z);d.n.rotation.y=d.a+(d.sp>0?0:Math.PI);d.rg.rotation.x=t*2;
+  d.a+=d.sp*dt;const x=d.cx+Math.cos(d.a)*d.r,z=d.cz+Math.sin(d.a)*d.r;d.n.position.set(x,H(x,z)+d.h+Math.sin(t*1.3+d.r)*.8,z);d.n.rotation.y=d.a+(d.sp>0?0:Math.PI);if(d.spin)d.rg.rotation.x=t*2;else{d.rg.rotation.z=Math.sin(t*1.7+d.r)*.12;d.rg.rotation.x=Math.sin(t*1.1+d.r)*.08+.1}
   if(d.flash>0){d.flash-=dt;d.n.scaling.setAll(1+d.flash)}}}
 function hurtDrone(d,dmg,at){if(!d.alive)return;d.hp-=dmg;d.flash=.25;if(d.hp<=0){d.alive=false;d.dead=90;d.n.setEnabled(false);boom(d.n.position,2.2);S.kills++;addXP(40);msg('Drone Vael abbattuto','#ff7a1a');
   const p=d.n.position;pickup('res','elettronica',p.x+rr(-2,2),p.z+rr(-2,2),{amt:2});checkObj()}}
@@ -499,6 +552,7 @@ function rebuildMech(){const keep=mechRoot?{p:mechRoot.position.clone(),r:mechRo
   const part=(w,h,d,x,y,z,mt,par=root,o={})=>{const b=MB.CreateBox('mp',{width:w,height:h,depth:d},scene);b.material=mt;b.parent=par;b.position.set(x,y,z);b.rotation.set(o.rx||0,o.ry||0,o.rz||0);b.isPickable=false;return b};
   const tube=(dia,len,x,y,z,mt,par=root)=>{const c=MB.CreateCylinder('mc',{diameter:dia,height:len,tessellation:10},scene);c.material=mt;c.parent=par;c.position.set(x,y,z);c.rotation.x=Math.PI/2;c.isPickable=false;return c};
   const muzzle=(k,x,y,z,par=root)=>{const t=new BABYLON.TransformNode('mz',scene);t.parent=par;t.position.set(x,y,z);info.mz[k]=t};
+  if(MOD.ok)modelMech(root,info,m,T,L,part,tube,muzzle);else{
   let hip=4.4;
   if(L){if(L.kind==='bipede'){hip=4.4;for(const s of[-1,1]){part(1,2.4,1.2,s*1.1,3.3,0,gm);part(.9,2.4,1.1,s*1.1,1.3,.25,gm);part(1.4,.45,2.4,s*1.1,.22,.4,dk);part(.7,.7,.7,s*1.1,2.2,.6,M.orange)}}
     else if(L.kind==='esapode'){hip=3.4;part(2.6,1,2.6,0,3.1,0,gm);for(let i=0;i<6;i++){const n=new BABYLON.TransformNode('lg',scene);n.parent=root;n.rotation.y=i/6*Math.PI*2+Math.PI/6;n.position.y=0;
@@ -521,8 +575,47 @@ function rebuildMech(){const keep=mechRoot?{p:mechRoot.position.clone(),r:mechRo
     const B=defOf(m.schiena);if(B){part(1.8,1.6,1.2,0,ty+.2,-td/2-.6,dk);if(B.wpn&&B!==PARTS.b4){const ln=B===PARTS.b3?4:5.6;tube(B===PARTS.b3?.8:.5,ln,.9,ty+th/2+.6,ln/2-1.4,B===PARTS.b2?M.alien:dk);muzzle('schiena',.9,ty+th/2+.6,ln-1.3)}
       else if(B===PARTS.b4){const d=MB.CreateCylinder('emp',{diameterTop:1.6,diameterBottom:.4,height:1,tessellation:16},scene);d.parent=root;d.position.set(0,ty+th/2+.8,-.8);d.material=M.cy;d.isPickable=false;muzzle('schiena',0,ty+th/2+1.2,-.2)}
       else{const g=MB.CreateSphere('sg',{diameter:1.2,segments:8},scene);g.parent=root;g.position.set(0,ty+th/2+.5,-1.4);g.material=M.cy;g.isPickable=false}}}
+  }
   if(keep){root.position.copyFrom(keep.p);root.rotation.y=keep.r}else{const[px,pz]=baseObjs.pad;root.position.set(px,H(px,pz)+.15,pz);root.rotation.y=Math.PI}
   root.getChildMeshes().forEach(c=>{c.isPickable=false});setPilotVis()}
+/* Telaio con i modelli 3D: torso, gambe e braccia vengono dai mech del pacchetto CC0, armi e lanciatori sono agganciati ai punti di attacco */
+const MS=1.35,TORSO_M={t1:'Mike',t3:'Stan',t5:'George'},ARM_M={manip:'Stan',pinza:'Mike',cannone:'George',fiamma:'Mike'},
+  GUN_M={h1:['gun_rifle',3.4],h2:['gun_revolver',2.6],h3:['gun_sniper',4.4],h4:['gun_pistol',2.4],h5:['gun_rifle',4]};
+function modelMech(root,info,m,T,L,part,tube,muzzle){const gm=M.metal,dk=M.dark;const sock=(n,k)=>MOD.t[n].sock[k].scale(MS);
+  let hip=4.2;
+  if(L){if(L.kind==='bipede'){inst('Stan_legs',root,{s:MS});hip=sock('Stan_legs','hip').y}
+    else if(L.kind==='esapode'){hip=3.3;part(2.6,1,2.6,0,hip-.2,0,gm);part(1.8,.5,1.8,0,hip+.35,0,dk);
+      for(let i=0;i<6;i++){const n=new BABYLON.TransformNode('lg',scene);n.parent=root;n.rotation.y=i/6*Math.PI*2+Math.PI/6;n.position.y=hip-.3;
+        const k=new BABYLON.TransformNode('lk',scene);k.parent=n;k.position.x=1.2;k.rotation.z=.5;const lg=inst('Mike_leg',k,{s:MS*.95});lg.rotation.y=Math.PI/2}
+      // appoggia le zampe a terra
+      root.computeWorldMatrix(true);let lo=1e9;for(const c of root.getChildMeshes()){if(c.name!=='Mike_leg_i')continue;c.computeWorldMatrix(true);lo=Math.min(lo,c.getBoundingInfo().boundingBox.minimumWorld.y)}
+      if(lo<1e9)for(const c of root.getChildren())if(c.name==='lg')c.position.y-=lo}
+    else{hip=2.9;for(const s of[-1,1]){part(1.4,1.6,5.2,s*1.7,.8,0,dk);for(let k=-2;k<=2;k++){const w=MB.CreateCylinder('wh',{diameter:1.2,height:1.5,tessellation:10},scene);w.parent=root;w.rotation.z=Math.PI/2;w.position.set(s*1.7,.75,k*1);w.material=gm;w.isPickable=false}
+      part(.5,.5,5.4,s*1.7,1.65,0,M.olive)}part(2.4,1,3.2,0,2.1,0,gm);part(1.6,.4,2,0,2.75,0,dk)}}
+  info.hip=hip;
+  if(!T)return;
+  const tn=TORSO_M[partOf(m.torso).id]||'Stan',tb=inst(tn+'_torso',root,{s:MS});tb.position.y=hip;info.torsoMeshes.push(tb);
+  tb.computeWorldMatrix(true);const bb=tb.getBoundingInfo().boundingBox,mn=bb.minimumWorld,mx=bb.maximumWorld;
+  const tw=mx.x-mn.x,th=mx.y-mn.y,td=mx.z-mn.z,ty=(mn.y+mx.y)/2,tz=(mn.z+mx.z)/2;info.ty=ty;info.tw=tw;info.th=th;
+  const hd=sock(tn+'_torso','head');info.eye=hip+hd.y+.5;info.front=mx.z;
+  if(T===PARTS.t5)info.torsoMeshes.push(part(.7,.2,.05,0,hip+hd.y+.2,mx.z+.03,M.cy));
+  const shL=sock(tn+'_torso','shL'),shR=sock(tn+'_torso','shR');const sh={};for(const v of[shL,shR])sh[v.x<0?-1:1]=v.add(new V3(0,hip,0));
+  for(const[k,s]of[['braccioS',-1],['braccioD',1]]){const A=defOf(m[k]);if(!A)continue;const an=ARM_M[A.kind]||'Stan';
+    const nm=[an+'_armL',an+'_armR'].find(n=>Math.sign(MOD.t[n].sock.hand?MOD.t[n].max.x+MOD.t[n].min.x:0)===s)||an+(s<0?'_armL':'_armR');
+    const p0=sh[s];const a=inst(nm,root,{s:MS});a.position.copyFrom(p0);const hand=p0.add(sock(nm,'hand'));
+    if(A.kind==='manip'){const hk=k==='braccioS'?'manoS':'manoD';const W=defOf(m[hk]);
+      if(W){const g=GUN_M[partOf(m[hk]).id]||['gun_rifle',3];const gs=modSize(g[0]);const n=new BABYLON.TransformNode('gun',scene);n.parent=root;n.position.copyFrom(hand);
+        const gun=inst(g[0],n,{fit:g[1]});const len=Math.max(gs.x,gs.z)*gun.scaling.x;if(gs.x>gs.z)gun.rotation.y=-Math.PI/2;
+        if(partOf(m[hk]).id==='h5')for(let i=0;i<3;i++){const t=tube(.22,1.6,Math.cos(i*2.1)*.22,Math.sin(i*2.1)*.22,len*.55,dk,n)}
+        muzzle(hk,hand.x,hand.y,hand.z+MOD.t[g[0]].max.x*gun.scaling.x)}}
+    else if(A.kind==='pinza')muzzle(k,hand.x,hand.y,hand.z+.6);
+    else if(A.kind==='cannone'){const n=new BABYLON.TransformNode('ac',scene);n.parent=root;n.position.copyFrom(hand);tube(.9,1.6,0,0,.4,gm,n);tube(.4,2.6,0,0,2,dk,n);tube(.55,.5,0,0,3.2,M.metal,n);muzzle(k,hand.x,hand.y,hand.z+3.4)}
+    else{const n=new BABYLON.TransformNode('fl',scene);n.parent=root;n.position.copyFrom(hand);tube(.8,1.4,0,0,.5,M.rust,n);tube(.5,1.2,0,0,1.6,dk,n);tube(.18,.8,.3,-.35,.9,M.orange,n);muzzle(k,hand.x,hand.y,hand.z+2.3)}}
+  for(const[k,s]of[['spallaS',-1],['spallaD',1]]){const d=defOf(m[k]);if(!d)continue;const big=d.cls==='pesante';const sx=s*(tw/2-.3),sy=mx.y-(big?.2:.4);part(big?1.6:1.2,big?1.5:1.1,big?1.8:1.4,sx,sy,tz-.2,M.olive);part(big?1.62:1.22,.12,big?1.82:1.42,sx,sy-.3,tz-.2,M.orange);
+    for(let i=0;i<(big?6:4);i++)tube(.28,.1,sx+((i%3)-1)*.38*(big?1:.9),sy+(i<3?.25:-.25),tz-.2+(big?.91:.71),dk);muzzle(k,sx,sy,tz+1)}
+  const B=defOf(m.schiena);if(B){const bz=mn.z-.5;part(1.8,1.6,1.2,0,ty+.2,bz,dk);if(B.wpn&&B!==PARTS.b4){const ln=B===PARTS.b3?4:5.6;tube(B===PARTS.b3?.8:.5,ln,.9,mx.y+.3,bz+ln/2,B===PARTS.b2?M.alien:dk);muzzle('schiena',.9,mx.y+.3,bz+ln)}
+    else if(B===PARTS.b4){const d=MB.CreateCylinder('emp',{diameterTop:1.6,diameterBottom:.4,height:1,tessellation:16},scene);d.parent=root;d.position.set(0,mx.y+.5,bz);d.material=M.cy;d.isPickable=false;muzzle('schiena',0,mx.y+.9,bz+.6)}
+    else{const g=MB.CreateSphere('sg',{diameter:1.2,segments:8},scene);g.parent=root;g.position.set(0,mx.y+.2,bz-.4);g.material=M.cy;g.isPickable=false}}}
 function setPilotVis(){if(!mechInfo)return;for(const t of mechInfo.torsoMeshes)t.setEnabled(!S.piloting)}
 
 /* ---------- combattimento ---------- */
@@ -720,16 +813,18 @@ $('#snext').onclick=()=>{si++;if(si<STORY.length){showStory();return}$('#story')
   setTimeout(()=>msg('...sei vivo. Il Grifone-3 è a pezzi intorno a te.'),1500);setTimeout(()=>msg('Sei ferito. Cerca un kit medico e il tuo multiutensile.'),4500);setTimeout(()=>msg('WASD per muoverti, E per raccogliere.'),7000)};
 
 /* ---------- costruzione del mondo ---------- */
+(async()=>{await loadModels();
 buildWreck();buildCity();buildDepot();buildDebris();buildSites();populate();
 for(let i=0;i<4;i++)makeDrone(60,-180,rr(18,40));makeDrone(150,110,30);makeDrone(150,110,50);makeDrone(-160,120,30);
 {const groups=new Map();for(const m of statics){if(m.isDisposed())continue;const k=m.material.name;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
   for(const[k,a]of groups){if(a.length<2){a[0].freezeWorldMatrix();continue}const mm=BABYLON.Mesh.MergeMeshes(a,true,true);if(mm){mm.isPickable=false;mm.freezeWorldMatrix()}}}
-for(const k in mats)mats[k].freeze();
+for(const k in mats)mats[k].freeze();for(const m of MOD.mats)m.freeze();
 let last=performance.now(),fc=0;
 engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);if(started&&++fc%3===0){updFocus();compass();cockpitHUD();if(S.stam<100||fc%30===0)hudStats()}scene.render()});
 window.addEventListener('resize',()=>engine.resize());
 const sb=$('#start');sb.disabled=false;sb.textContent='Inizia';
-window.__G={S,P,PARTS,pickups,openPanel,mechStats,rebuildMech,setBase,BASES,takePickup,scene,toggleBoard,drones,fireGroup,get started(){return started}};
+window.__G={S,P,PARTS,pickups,openPanel,mechStats,rebuildMech,setBase,BASES,takePickup,scene,toggleBoard,drones,fireGroup,MOD,cam,H,get mechRoot(){return mechRoot},get started(){return started}};
+})();
 }
 </script>
 </body>

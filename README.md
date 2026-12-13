@@ -23,6 +23,9 @@ python3 -m http.server 8080
 
 - `index.html`: tutto il gioco (scena, logica, interfaccia).
 - `vendor/babylon.js`: motore Babylon.js incluso, così il container funziona anche offline. Se manca, la pagina lo carica dal CDN jsdelivr.
+- `vendor/babylon.glTF2FileLoader.js`: caricatore glTF di Babylon.js (stessa versione), incluso per lo stesso motivo.
+- `assets/models/`: modelli 3D in formato GLB (Telai, droni Vael, casse, armi). Tutti CC0, fonti in `CREDITS.md`. Se i modelli non si caricano (per esempio aprendo `index.html` come file, senza server), il gioco torna alle forme base.
+- `CREDITS.md`: autori e licenze dei modelli.
 - `DESIGN.md`: documento di design (lore, ciclo di gioco, parti, armi, abilità).
 
 ## Comandi
