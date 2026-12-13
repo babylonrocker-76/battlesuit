@@ -162,11 +162,12 @@ Si ottiene 1 punto abilità ogni 100 punti esperienza (raccolta, riparazioni, as
 - Albero delle abilità con ricerca e addestramento.
 - Cockpit in prima persona con HUD: stato delle parti, energia e condensatore, armi per gruppi con ricarica, aggancio del bersaglio, radar.
 - Droni Vael come bersagli.
+- Modelli 3D glTF (CC0, vedi `CREDITS.md`): Telai assemblati da parti vere (torsi, gambe bipedi, esapode, braccia, armi impugnate), droni Vael, casse e risorse, relitti dei Telai. Se i modelli non si caricano il gioco usa le forme base.
 
 ## 8. Prossimi passi proposti
 
 1. Droni che reagiscono e attaccano, salute del Telaio e riparazioni sul campo.
 2. Salvataggio della partita.
-3. Modelli 3D veri (glTF) al posto delle forme base, audio e musica.
+3. Audio e musica; modelli 3D veri anche per il Grifone-3, i cingoli, i lanciatori da spalla e le armi dorsali (oggi ancora forme base).
 4. Seconda area e primo Telaio nemico Vael.
 5. Costruzione di moduli della base (generatore, radar, gru).
