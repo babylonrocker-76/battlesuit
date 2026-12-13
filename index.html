@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Battlesuit: Caduta Orbitale</title>
-<meta name="claude:search" content="Prototipo giocabile di un gioco 3D in prima persona fatto con Babylon.js, nel genere mecha real robot. Si esplora il relitto di un aereo da trasporto abbattuto durante un'invasione aliena, si raccolgono oggetti e parti, si sceglie una base e si assembla un robot pilotato con regole di slot, peso ed energia del reattore. Atmosfera post-apocalittica al tramonto, con HUD da cockpit e albero delle abilità.">
+<meta name="claude:search" content="Prototipo giocabile di un gioco 3D in prima persona fatto con Babylon.js, nel genere mecha real robot. Si esplora il relitto di un aereo da trasporto abbattuto durante un'invasione aliena, si raccolgono oggetti e parti, si sceglie una base e si assembla un robot pilotato con regole di slot, peso ed energia del reattore. Tre parti: esplorazione a piedi, hangar per costruire e riparare, e combattimento a bordo con cockpit in prima persona, radar, aggancio del bersaglio e armi a gruppi. Atmosfera post-apocalittica al tramonto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -39,11 +39,27 @@ input{font:inherit;font-size:16px;color:var(--ink);background:#1c1512;border:1px
 #res{position:absolute;right:16px;bottom:16px;background:rgba(15,11,9,.72);padding:10px 14px;border-radius:6px;font-size:14px;text-align:right}
 #res b{color:var(--acc)}
 .keys{position:absolute;right:16px;top:70px;font-size:13px;color:var(--dim);text-align:right;line-height:1.9;background:rgba(15,11,9,.55);padding:6px 10px;border-radius:6px}
-#cockpit{position:absolute;inset:0;border:28px solid rgba(30,26,22,.55);border-radius:40px;box-shadow:inset 0 0 120px rgba(98,230,210,.18)}
-#cockpit .wg{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:90vw}
-#cockpit .wg div{background:rgba(10,20,20,.75);border:1px solid rgba(98,230,210,.5);color:var(--cy);padding:5px 10px;border-radius:4px;font-size:13px}
-#cockpit .rx{position:absolute;top:196px;right:24px;color:var(--cy);font-size:13px;text-align:right;background:rgba(10,20,20,.6);padding:6px 10px;border-radius:4px}
-#cockpit+#cross{border-color:var(--cy)}
+#cockpit{position:absolute;inset:0;color:var(--cy);z-index:1}
+#compass,#obj,#log,#prompt{z-index:2}
+#cockpit svg{position:absolute;inset:0;width:100%;height:100%}
+.ck{position:absolute;background:rgba(6,18,18,.74);border:1px solid rgba(98,230,210,.45);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.35}
+.ck h5{margin:0 0 6px;font-size:12px;color:#9ff3e6;font-weight:600}
+#ckL{left:22px;bottom:22px;width:236px}
+#ckW{left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:0;background:none;border:0;max-width:calc(100vw - 560px)}
+#ckW .g{background:rgba(6,18,18,.8);border:1px solid rgba(98,230,210,.45);border-radius:6px;padding:6px 10px;min-width:140px}
+#ckW .g.empty{opacity:.4}
+#ckW .k{display:inline-block;background:var(--cy);color:#04201c;border-radius:3px;padding:0 5px;font-weight:700;font-size:12px;margin-bottom:4px}
+.wr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;white-space:nowrap}.wr em{font-style:normal;color:#8fbab3}
+.cd{height:4px;background:rgba(98,230,210,.15);border-radius:2px;margin:2px 0 5px}.cd i{display:block;height:100%;background:var(--cy);border-radius:2px}.cd.lo i{background:var(--bad)}
+#ckR{right:22px;bottom:22px;padding:6px}#radar{display:block;width:170px;height:170px}
+#ckT{position:absolute;width:64px;height:64px;transform:translate(-50%,-50%);border:2px solid #ff6a5a;border-radius:4px;pointer-events:none}
+#ckT span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:#ffc4bb;margin-top:4px;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:3px}
+.sil{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:8px}
+.sil div{border:1px solid rgba(98,230,210,.4);border-radius:3px;font-size:11px;text-align:center;padding:2px 0;color:#c4f8ef}
+.sil .off{opacity:.22}.sil .wa{border-color:#ffb347;color:#ffcf8a}
+.ckv{display:flex;justify-content:space-between;font-size:13px}
+body.pil #stats,body.pil #res,body.pil #keys{display:none}body.pil #cross{border-color:var(--cy)}body.pil #log{bottom:auto;top:150px}
+@media(max-width:1000px){#ckW{max-width:none;bottom:200px}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
 #hit{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(255,40,20,.0);transition:box-shadow .3s}
 /* schermate */
@@ -96,7 +112,11 @@ input{font:inherit;font-size:16px;color:var(--ink);background:#1c1512;border:1px
   <div id="prompt" class="hide"></div>
   <div id="stats"></div>
   <div id="res"></div>
-  <div id="cockpit" class="hide"><div class="rx" id="rx"></div><div class="wg" id="wg"></div></div>
+  <div id="cockpit" class="hide">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(24,22,20,.86)" fill-rule="evenodd" d="M0 0H100V100H0Z M4 7 Q50 -1 96 7 L98.5 84 Q50 78 1.5 84Z"/><path fill="none" stroke="rgba(24,22,20,.86)" stroke-width="14" vector-effect="non-scaling-stroke" d="M4 7 L20 34 M96 7 L80 34"/><path fill="none" stroke="rgba(98,230,210,.25)" stroke-width="1.5" vector-effect="non-scaling-stroke" d="M4 7 Q50 -1 96 7 M1.5 84 Q50 78 98.5 84"/></svg>
+    <div id="ckT" class="hide"><span></span></div>
+    <div class="ck" id="ckL"></div><div class="ck" id="ckW"></div><div class="ck" id="ckR"><canvas id="radar" width="170" height="170"></canvas></div>
+  </div>
   <div id="cross"></div>
 </div>
 <div id="hit"></div>
@@ -265,6 +285,7 @@ const WPN={
  pc:{n:'Particelle',dmg:120,rate:.7,col:'#c98bff',beam:true},
  ho:{n:'Obice 120',dmg:140,rate:.4,spd:95,col:'#ffcc66',size:.5,arc:true,splash:14},
  emp:{n:'EMP',dmg:50,rate:.5,spd:85,col:'#5fe3ff',size:1.1,splash:18}};
+const ECOST={lz:12,px:22,rg:55,pc:65,emp:40};
 const SLOTS=[{k:'torso',n:'Torso',t:'torso'},{k:'gambe',n:'Gambe',t:'gambe'},{k:'braccioS',n:'Braccio sinistro',t:'braccio'},{k:'braccioD',n:'Braccio destro',t:'braccio'},{k:'manoS',n:'Arma mano sinistra',t:'mano'},{k:'manoD',n:'Arma mano destra',t:'mano'},{k:'spallaS',n:'Spalla sinistra',t:'spalla'},{k:'spallaD',n:'Spalla destra',t:'spalla'},{k:'schiena',n:'Schiena',t:'schiena'}];
 const SKILLS=[
  {id:'guida',br:'Pilotaggio',n:'Guida del Telaio',max:3,d:'+10% velocità del Telaio per livello.'},
@@ -287,7 +308,7 @@ const BASES=[
  {id:'pompaggio',n:'Stazione di pompaggio',x:-20,z:220,pad:[-20,212],bench:[-7,219],term:[-30,206],pro:'Posizione centrale e officina comoda: +20% esperienza in officina.',con:'Nessun vantaggio tecnico.'}];
 
 const S={name:'Cadetto',hp:46,stam:100,xp:0,lvl:1,pts:2,skills:{},research:{},res:{rottami:4,elettronica:0,celle:0},items:{},parts:[],uid:1,base:null,
-  mech:{torso:null,gambe:null,braccioS:null,braccioD:null,manoS:null,manoD:null,spallaS:null,spallaD:null,schiena:null},reactor:false,piloting:false,boarded:false,datapad:false,found:{},kills:0};
+  mech:{torso:null,gambe:null,braccioS:null,braccioD:null,manoS:null,manoD:null,spallaS:null,spallaD:null,schiena:null},reactor:false,piloting:false,cap:0,boarded:false,datapad:false,found:{},kills:0};
 const sk=id=>S.skills[id]||0;
 const partOf=uid=>S.parts.find(p=>p.uid===uid);
 const defOf=uid=>{const p=partOf(uid);return p&&PARTS[p.id]};
@@ -505,20 +526,20 @@ function rebuildMech(){const keep=mechRoot?{p:mechRoot.position.clone(),r:mechRo
 function setPilotVis(){if(!mechInfo)return;for(const t of mechInfo.torsoMeshes)t.setEnabled(!S.piloting)}
 
 /* ---------- combattimento ---------- */
-const shots=[];const cool={};const shotMats={};
+const shots=[];const cool={};let capLow=0,lockT=null;const shotMats={};
 function shotMat(hex){return shotMats[hex]||(shotMats[hex]=(()=>{const m=new BABYLON.StandardMaterial('sm'+hex,scene);m.emissiveColor=C3.FromHexString(hex);m.disableLighting=true;return m})())}
 function aimPoint(){const o=cam.position,f=cam.getDirection(V3.Forward());let best=null,bt=400;for(const d of drones){if(!d.alive)continue;const t=raySphere(o,f,d.n.position,2.2);if(t!=null&&t<bt){bt=t;best=d}}return{p:o.add(f.scale(bt)),d:best}}
 function raySphere(o,f,c,r){const oc=o.subtract(c),b=V3.Dot(oc,f),cc=oc.lengthSquared()-r*r,h=b*b-cc;if(h<0)return null;const t=-b-Math.sqrt(h);return t>0?t:null}
 function fireGroup(keys){if(!S.piloting||!mechInfo)return;const aim=aimPoint();
   for(const k of keys){const uid=S.mech[k];if(!uid)continue;const d=PARTS[partOf(uid).id];if(!d.wpn)continue;const w=WPN[d.wpn];const now=performance.now()/1000;
-    if((cool[k]||0)>now)continue;cool[k]=now+1/(w.rate*(1+.12*sk('rinculo')));const mz=mechInfo.mz[k];const from=mz?mz.getAbsolutePosition().clone():cam.position.clone();
+    if((cool[k]||0)>now)continue;const ec=ECOST[d.wpn]||0;if(ec&&S.cap<ec){capLow=now+.4;continue}S.cap-=ec;cool[k]=now+1/(w.rate*(1+.12*sk('rinculo')));const mz=mechInfo.mz[k];const from=mz?mz.getAbsolutePosition().clone():cam.position.clone();
     if(w.melee){for(const dr of drones)if(dr.alive&&V3.Distance(dr.n.position,from)<11)hurtDrone(dr,w.dmg);boom(from.add(cam.getDirection(V3.Forward()).scale(2)),.4);continue}
     if(w.beam){const dir=aim.p.subtract(from).normalize();let len=V3.Distance(aim.p,from);for(const dr of drones){if(!dr.alive)continue;const t=raySphere(from,dir,dr.n.position,2.2);if(t!=null&&t<=len+1){hurtDrone(dr,w.dmg);if(d.wpn!=='rg'){len=t;break}}}
       const b=MB.CreateCylinder('beam',{diameter:d.wpn==='lz'?.18:.4,height:len,tessellation:6},scene);b.material=shotMat(w.col);b.position=from.add(dir.scale(len/2));b.rotationQuaternion=BABYLON.Quaternion.FromUnitVectorsToRef(V3.Up(),dir,new BABYLON.Quaternion());b.isPickable=false;
       shots.push({m:b,beam:true,life:.09});continue}
     const n=w.pel||1;for(let i=0;i<n;i++){let dir=aim.p.subtract(from).normalize();const sp=w.spread||0;dir=dir.add(new V3(rr(-sp,sp),rr(-sp,sp),rr(-sp,sp))).normalize();
       if(w.arc)dir=dir.add(new V3(0,.35,0)).normalize();const s=MB.CreateSphere('shot',{diameter:w.size||.2,segments:4},scene);s.material=shotMat(w.col);s.position=from.clone();s.isPickable=false;if(w.mis)s.scaling.z=3;
-      shots.push({m:s,v:dir.scale(w.spd),w,life:w.life||(w.mis?6:3),tgt:w.home==='aim'?aim.d:w.home==='near'?nearestDrone(from,dir):null,t:0})}}}
+      shots.push({m:s,v:dir.scale(w.spd),w,life:w.life||(w.mis?6:3),tgt:w.home==='aim'?(aim.d||lockT):w.home==='near'?nearestDrone(from,dir):null,t:0})}}}
 function nearestDrone(p,dir){let b=null,bd=260;for(const d of drones){if(!d.alive)continue;const v=d.n.position.subtract(p);const dist=v.length();if(dist<bd&&V3.Dot(v.normalize(),dir)>.55){bd=dist;b=d}}return b}
 function updShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.beam){if(s.life<=0){s.m.dispose();shots.splice(i,1)}continue}
   const w=s.w;s.t+=dt;if(w.arc)s.v.y-=30*dt;if(s.tgt&&s.tgt.alive&&s.t>.15){const want=s.tgt.n.position.subtract(s.m.position).normalize().scale(w.spd);s.v=V3.Lerp(s.v,want,Math.min(1,dt*3.5))}
@@ -548,7 +569,7 @@ function compass(){let h='';const card=[['N',0],['E',Math.PI/2],['S',Math.PI],['
   $('#compass').innerHTML=h}
 
 /* ---------- giocatore ---------- */
-const P={x:-15.5,z:-2.2,y:0,vy:0,yaw:Math.PI/2+.1,pitch:.1,bob:0,ground:true};P.y=H(P.x,P.z);
+const P={spd:0,x:-15.5,z:-2.2,y:0,vy:0,yaw:Math.PI/2+.1,pitch:.1,bob:0,ground:true};P.y=H(P.x,P.z);
 const keys={};let started=false,panel=null,wake=0;const visited={};
 function floorAt(x,z,feet,step){let f=H(x,z);for(const k of cols){const dx=x-k.x,dz=z-k.z;if(dx*dx+dz*dz>k.rad*k.rad)continue;const lx=dx*k.c-dz*k.s,lz=dx*k.s+dz*k.c;if(Math.abs(lx)<=k.hx&&Math.abs(lz)<=k.hz&&k.top<=feet+step&&k.top>f)f=k.top}return f}
 function collide(p,r,feet,step){for(let it=0;it<2;it++)for(const k of cols){if(k.top<=feet+step||k.bot>feet+1.8)continue;const dx=p.x-k.x,dz=p.z-k.z;if(Math.hypot(dx,dz)>k.rad+r)continue;
@@ -565,6 +586,8 @@ function update(dt,t){
     const fl=floorAt(P.x,P.z,P.y,step);P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=fl){P.y=fl;P.vy=0;P.ground=true}else if(P.y-fl<step&&P.vy<=0&&P.ground){P.y=fl;P.vy=0}else P.ground=false;
     if(keys.Space&&P.ground&&!pil){P.vy=6.2;P.ground=false}
     for(const z of ZONES)if(!visited[z.id]&&Math.hypot(P.x-z.x,P.z-z.z)<45){visited[z.id]=1;if(z.id!=='relitto'){msg('Zona scoperta: '+z.n,'#62e6d2');addXP(15)}}
+    if(pil){const st2=mechStats(),mx2=st2.enMax;S.cap=Math.min(mx2,S.cap+(8+Math.max(0,mx2-st2.use)*.6)*dt)}
+    P.spd=P.spd*.85+(len?sp:0)*.15;
     if(pil&&mechRoot){mechRoot.position.set(P.x,P.y+.15,P.z);mechRoot.rotation.y=P.yaw;if(keys.Mouse0)fireGroup(['braccioS','braccioD','manoS','manoD']);if(keys.Mouse2)fireGroup(['spallaS','spallaD']);if(keys.KeyQ)fireGroup(['schiena'])}}
   wake=Math.min(1,wake+dt/3);const pil=S.piloting;const eye=pil&&mechInfo?mechInfo.eye:1.68*(.25+.75*wake);
   const bob=pil?Math.abs(Math.sin(P.bob))*.25:Math.sin(P.bob)*.05;
@@ -584,10 +607,32 @@ function updFocus(){if(!started||panel){$('#prompt').classList.add('hide');retur
   if(S.piloting&&!txt)txt='';$('#prompt').innerHTML=txt;$('#prompt').classList.toggle('hide',!txt)}
 function interact(){if(focus)focus.act()}
 function toggleBoard(){if(S.piloting){S.piloting=false;const s=Math.sin(P.yaw),c=Math.cos(P.yaw);P.x-=c*4;P.z+=s*4;P.y=H(P.x,P.z);setPilotVis();msg('Sei sceso dal Telaio.');hudMode();return}
-  if(mechRoot&&S.reactor&&V3.Distance(mechRoot.position,new V3(P.x,P.y,P.z))<7){if(!mechStats().ok){msg('Il Telaio non è operativo.');return}S.piloting=true;S.boarded=true;P.x=mechRoot.position.x;P.z=mechRoot.position.z;P.y=H(P.x,P.z);P.yaw=mechRoot.rotation.y;setPilotVis();msg('Sistemi del Telaio in linea. Buona caccia, '+S.name+'.','#62e6d2');hudMode();checkObj()}}
-function hudMode(){$('#cockpit').classList.toggle('hide',!S.piloting);setKeys();if(S.piloting){const st=mechStats();const g=(ks,l)=>ks.map(k=>S.mech[k]&&PARTS[partOf(S.mech[k]).id].wpn?WPN[PARTS[partOf(S.mech[k]).id].wpn].n:null).filter(Boolean);
-  $('#wg').innerHTML=[['Clic sx',g(['braccioS','braccioD','manoS','manoD'])],['Clic dx',g(['spallaS','spallaD'])],['Q',g(['schiena'])]].map(([k,a])=>`<div>${k}: ${a.length?esc(a.join(' + ')):'nessuna arma'}</div>`).join('');
-  $('#rx').innerHTML=`Reattore ${st.use}/${st.enMax} EN<br>Carico ${st.w}/${st.cap}<br>Armatura ${st.armor}${S.mech.schiena&&partOf(S.mech.schiena).id==='b5'?' + scudo':''}`}}
+  if(mechRoot&&S.reactor&&V3.Distance(mechRoot.position,new V3(P.x,P.y,P.z))<7){if(!mechStats().ok){msg('Il Telaio non è operativo.');return}S.piloting=true;S.boarded=true;S.cap=mechStats().enMax;P.x=mechRoot.position.x;P.z=mechRoot.position.z;P.y=H(P.x,P.z);P.yaw=mechRoot.rotation.y;setPilotVis();msg('Sistemi del Telaio in linea. Buona caccia, '+S.name+'.','#62e6d2');hudMode();checkObj()}}
+function hudMode(){$('#cockpit').classList.toggle('hide',!S.piloting);document.body.classList.toggle('pil',S.piloting);setKeys();if(S.piloting)cockpitHUD()}
+const GROUPS=[['Clic sx','Mani e braccia',['braccioS','manoS','braccioD','manoD']],['Clic dx','Spalle',['spallaS','spallaD']],['Q','Schiena',['schiena']]];
+const SIL=[['spallaS','Sp S'],['torso','Torso'],['spallaD','Sp D'],['braccioS','Br S'],['schiena','Dorso'],['braccioD','Br D'],['manoS','Arma S'],['gambe','Gambe'],['manoD','Arma D']];
+function wtype(w){return ECOST[Object.keys(WPN).find(k=>WPN[k]===w)]?'energia':w.mis?'missili':w.melee?'mischia':w.arc?'tiro curvo':'balistica'}
+function cockpitHUD(){if(!S.piloting)return;const st=mechStats(),now=performance.now()/1000,pct=(a,b)=>b?Math.max(0,Math.min(100,a/b*100)):0;
+  $('#ckL').innerHTML=`<h5>Stato del Telaio</h5><div class="sil">${SIL.map(([k,n])=>{const p=partOf(S.mech[k]);return`<div class="${!p?'off':p.cond<70?'wa':''}" title="${p?esc(PARTS[p.id].name):'vuoto'}">${n}${p?' '+p.cond+'%':''}</div>`}).join('')}</div>
+    <div class="ckv"><span>Armatura</span><span>${st.armor}${S.mech.schiena&&partOf(S.mech.schiena).id==='b5'?' + scudo':''}</span></div>
+    <div class="ckv"><span>Velocità</span><span>${P.spd.toFixed(1)} / ${st.spd} m/s</span></div>
+    <div class="ckv" style="margin-top:6px"><span>Reattore</span><span>${st.use} / ${st.enMax} EN</span></div><div class="cd"><i style="width:${pct(st.use,st.enMax)}%"></i></div>
+    <div class="ckv"><span>Condensatore</span><span>${Math.round(S.cap)} EN</span></div><div class="cd ${capLow>now?'lo':''}"><i style="width:${pct(S.cap,st.enMax)}%"></i></div>
+    <div class="ckv"><span>Carico</span><span>${st.w} / ${st.cap}</span></div>`;
+  $('#ckW').innerHTML=GROUPS.map(([key,name,ks])=>{const ws=ks.filter(k=>S.mech[k]&&PARTS[partOf(S.mech[k]).id].wpn).map(k=>{const w=WPN[PARTS[partOf(S.mech[k]).id].wpn];const rem=Math.max(0,(cool[k]||0)-now),per=1/(w.rate*(1+.12*sk('rinculo')));const ec=ECOST[PARTS[partOf(S.mech[k]).id].wpn];
+      return`<div class="wr"><span>${esc(w.n)}</span><em>${wtype(w)}${ec?' · '+ec+' EN':''}</em></div><div class="cd ${ec&&S.cap<ec?'lo':''}"><i style="width:${100-pct(rem,per)}%"></i></div>`});
+    return`<div class="g ${ws.length?'':'empty'}"><span class="k">${key}</span> ${name}${ws.join('')||'<div class="wr"><em>nessuna arma</em></div>'}</div>`}).join('');
+  // aggancio del bersaglio
+  const o=cam.position,f=cam.getDirection(V3.Forward());let best=null,bs=.94;for(const d of drones){if(!d.alive)continue;const v=d.n.position.subtract(o),dist=v.length();if(dist>260)continue;const dot=V3.Dot(v.scale(1/dist),f);if(dot>bs){bs=dot;best=d}}lockT=best;
+  const T=$('#ckT');if(best){const sc=V3.Project(best.n.position,BABYLON.Matrix.Identity(),scene.getTransformMatrix(),cam.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()));const k=canvas.clientWidth/engine.getRenderWidth();
+    T.style.left=sc.x*k+'px';T.style.top=sc.y*k+'px';T.querySelector('span').textContent=`Drone Vael · ${Math.round(V3.Distance(o,best.n.position))} m · ${Math.max(0,Math.round(best.hp/70*100))}%`;T.classList.remove('hide')}else T.classList.add('hide');
+  // radar
+  const g=$('#radar').getContext('2d'),R2=85,rng=200;g.clearRect(0,0,170,170);g.strokeStyle='rgba(98,230,210,.35)';g.lineWidth=1;for(const r of[R2,R2*.5]){g.beginPath();g.arc(85,85,r-1,0,7);g.stroke()}
+  g.beginPath();g.moveTo(85,2);g.lineTo(85,168);g.moveTo(2,85);g.lineTo(168,85);g.stroke();const a=now*2%(Math.PI*2);g.strokeStyle='rgba(98,230,210,.6)';g.beginPath();g.moveTo(85,85);g.lineTo(85+Math.cos(a)*84,85+Math.sin(a)*84);g.stroke();
+  const pt=(x,z)=>{const dx=x-P.x,dz=z-P.z,c=Math.cos(P.yaw),s2=Math.sin(P.yaw),lx=dx*c-dz*s2,lz=dx*s2+dz*c,d=Math.hypot(lx,lz),m=Math.min(d,rng)/rng*(R2-6)/(d||1);return[85+lx*m,85-lz*m,d<=rng]};
+  if(S.base){const b=BASES.find(q=>q.id===S.base),[x,y]=pt(b.x,b.z);g.fillStyle='#ff7a1a';g.fillRect(x-4,y-4,8,8)}
+  for(const d of drones){if(!d.alive)continue;const[x,y,inr]=pt(d.n.position.x,d.n.position.z);if(!inr)continue;g.fillStyle=d===best?'#fff':'#ff5a4a';g.beginPath();g.arc(x,y,3.5,0,7);g.fill()}
+  g.fillStyle='#62e6d2';g.beginPath();g.moveTo(85,78);g.lineTo(90,90);g.lineTo(80,90);g.closePath();g.fill();g.font='600 11px "Chakra Petch",sans-serif';g.fillText('200 m',6,166)}
 function useKit(){if(!S.items.kit){msg('Nessun kit medico.');return}if(S.hp>=100){msg('Sei già in salute.');return}S.items.kit--;S.hp=Math.min(100,S.hp+45);msg('Kit medico usato. Salute '+S.hp+'%','#9be36b');hudStats();setKeys();if(panel)renderPanel()}
 
 /* ---------- pannelli ---------- */
@@ -629,7 +674,7 @@ function renderPanel(){if(!panel)return;const B=$('#pbody');let t='',h='';
 $('#pbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,u=+b.dataset.u;
   if(a==='kit')useKit();else if(a==='dp')readDatapad();else if(a==='train'){if(S.pts>0){S.skills[b.dataset.id]=sk(b.dataset.id)+1;S.pts--;msg('Abilità addestrata: '+SKILLS.find(s=>s.id===b.dataset.id).n,'#9be36b');hudStats();validateTree();renderPanel()}}
   else if(a==='slot'){wsSlot=b.dataset.k;renderPanel()}else if(a==='mount')mount(wsSlot,u);else if(a==='un')unmount(b.dataset.k);else if(a==='rep')repair(u);else if(a==='oc')overclock(u);
-  else if(a==='reactor')startReactor();else if(a==='board'){closePanel();const[px,pz]=baseObjs.pad;P.x=px;P.z=pz+4;toggleBoard()}
+  else if(a==='reactor')startReactor();else if(a==='board'){closePanel();const[px,pz]=baseObjs.pad;P.x=px;P.z=pz+4;P.y=H(P.x,P.z);toggleBoard()}
   else if(a==='setbase')setBase(modal);else if(a==='close')closePanel()});
 $('#pclose').onclick=closePanel;
 function readDatapad(){S.datapad=true;for(const b of beacons)b.mesh.setEnabled(!S.base);checkObj();openPanel('datapad')}
@@ -681,7 +726,7 @@ for(let i=0;i<4;i++)makeDrone(60,-180,rr(18,40));makeDrone(150,110,30);makeDrone
   for(const[k,a]of groups){if(a.length<2){a[0].freezeWorldMatrix();continue}const mm=BABYLON.Mesh.MergeMeshes(a,true,true);if(mm){mm.isPickable=false;mm.freezeWorldMatrix()}}}
 for(const k in mats)mats[k].freeze();
 let last=performance.now(),fc=0;
-engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);if(started&&++fc%3===0){updFocus();compass();if(S.stam<100||fc%30===0)hudStats()}scene.render()});
+engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);if(started&&++fc%3===0){updFocus();compass();cockpitHUD();if(S.stam<100||fc%30===0)hudStats()}scene.render()});
 window.addEventListener('resize',()=>engine.resize());
 const sb=$('#start');sb.disabled=false;sb.textContent='Inizia';
 window.__G={S,P,PARTS,pickups,openPanel,mechStats,rebuildMech,setBase,BASES,takePickup,scene,toggleBoard,drones,fireGroup,get started(){return started}};
