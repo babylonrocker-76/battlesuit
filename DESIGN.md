@@ -19,7 +19,35 @@ Il cadetto si risveglia tra i rottami. È l'unico sopravvissuto. Le comunicazion
 
 **Temi:** sopravvivenza, ingegno, costruire qualcosa di grande con pezzi di scarto, diventare pilota "sul campo" senza diploma.
 
-## 2. Ciclo di gioco
+## 2. Struttura: tre parti
+
+Il gioco è diviso in tre parti, che si alternano in un unico ciclo. La parte principale è la terza.
+
+| Parte | Visuale | Cosa fa il giocatore | Peso nel gioco |
+|---|---|---|---|
+| 1. Esplorazione a piedi | Prima persona, a piedi | Esplora relitto e zone, raccoglie oggetti, risorse, parti e archivi dati, sceglie la base | Introduzione e raccolta |
+| 2. Hangar | Officina alla base, Telaio sulla piattaforma | Costruisce, ripara e modifica il Telaio: slot, energia del reattore, carico, ottimizzazioni, abilità | Preparazione |
+| 3. A bordo del Telaio | Cockpit in prima persona | Si muove nel mondo con il Telaio, combatte, recupera parti più grandi | Parte principale |
+
+Il passaggio tra le parti: si raccolgono parti a piedi, si torna in hangar a montarle, si sale a bordo con F e si esce in missione. Le parti più pesanti e i nemici più forti si affrontano solo a bordo, così il gioco spinge sempre di più verso la terza parte.
+
+### Il cockpit (parte 3)
+
+Il cockpit deve far capire subito lo stato del Telaio e delle armi, senza aprire menu.
+
+| Elemento | Posizione | Cosa mostra |
+|---|---|---|
+| Telaio della cabina | Bordi dello schermo | Montanti del vetro, effetto di guida dall'interno |
+| Mirino e aggancio | Centro | Mirino; riquadro sul bersaglio con distanza e integrità |
+| Bussola | In alto | Direzione, obiettivi, base |
+| Stato del Telaio | Sinistra | Sagoma con le parti montate e la loro integrità, armatura, velocità attuale e massima |
+| Energia | Sinistra | Carico del reattore e condensatore delle armi a energia, che si ricarica con l'energia avanzata dal reattore |
+| Armi | In basso | Tre gruppi (clic sinistro: mani e braccia; clic destro: spalle; Q: schiena) con nome, tipo e ricarica di ogni arma |
+| Radar | In basso a destra | Droni e base nel raggio di 200 m |
+
+**Energia in combattimento.** Le armi a energia (laser, plasma, rotaia, particelle, EMP) consumano il condensatore. Il condensatore si ricarica più in fretta se il reattore ha margine, quindi in hangar conviene non riempire il reattore fino al limite.
+
+## 3. Ciclo di gioco
 
 1. **Esplora** in prima persona il relitto e le zone vicine (rovine urbane, deposito militare, campo di detriti orbitali).
 2. **Raccogli** oggetti (attrezzi, kit medici, archivi dati), **risorse** (rottami, componenti elettronici, celle energetiche) e **parti di Telaio**.
@@ -31,7 +59,7 @@ Il cadetto si risveglia tra i rottami. È l'unico sopravvissuto. Le comunicazion
 
 Campagna futura: segnali di altri sopravvissuti, difesa della base, avamposti Vael, Telai nemici, scelta del luogo in cui ricongiungersi alla CTU.
 
-## 3. Sito della base
+## 4. Sito della base
 
 | Sito | Vantaggio | Svantaggio |
 |---|---|---|
@@ -39,7 +67,7 @@ Campagna futura: segnali di altri sopravvissuti, difesa della base, avamposti Va
 | Bunker nella collina | Raffreddamento geotermico: +10% energia al reattore | Lontano dal deposito militare |
 | Stazione di pompaggio | Posizione centrale: +20% esperienza dalle attività in officina | Nessun bonus tecnico |
 
-## 4. Il Telaio: parti e slot
+## 5. Il Telaio: parti e slot
 
 | Slot | Opzioni | Note |
 |---|---|---|
@@ -106,7 +134,7 @@ Campagna futura: segnali di altri sopravvissuti, difesa della base, avamposti Va
 | Proiettore EMP | 50 | stordisce i droni | 40 | 14 |
 | Generatore di scudo | n/a | riduce i danni del 40% | 50 | 16 |
 
-## 5. Abilità del cadetto
+## 6. Abilità del cadetto
 
 Si ottiene 1 punto abilità ogni 100 punti esperienza (raccolta, riparazioni, assemblaggio, combattimento). Il cadetto parte con 2 punti grazie all'addestramento. Alcune abilità vanno prima **ricercate** trovando un archivio dati nel mondo, poi **addestrate** spendendo punti.
 
@@ -124,7 +152,7 @@ Si ottiene 1 punto abilità ogni 100 punti esperienza (raccolta, riparazioni, as
 | Sopravvivenza | Recupero rottami | 2 | +50% risorse raccolte per livello | no |
 | Sopravvivenza | Atletica | 2 | +15% velocità a piedi per livello | no |
 
-## 6. Prototipo attuale (cosa c'è)
+## 7. Prototipo attuale (cosa c'è)
 
 - Sequenza di apertura e schianto.
 - Mondo di circa 800 x 800 m con relitto, rovine urbane, deposito militare, campo di detriti orbitali, tre siti per la base.
@@ -132,9 +160,10 @@ Si ottiene 1 punto abilità ogni 100 punti esperienza (raccolta, riparazioni, as
 - Inventario, risorse, archivi dati, diario degli obiettivi.
 - Officina alla base con slot, energia, carico, riparazione, overclock, anteprima 3D del Telaio.
 - Albero delle abilità con ricerca e addestramento.
-- Pilotaggio del Telaio con armi per gruppi e droni Vael come bersagli.
+- Cockpit in prima persona con HUD: stato delle parti, energia e condensatore, armi per gruppi con ricarica, aggancio del bersaglio, radar.
+- Droni Vael come bersagli.
 
-## 7. Prossimi passi proposti
+## 8. Prossimi passi proposti
 
 1. Droni che reagiscono e attaccano, salute del Telaio e riparazioni sul campo.
 2. Salvataggio della partita.
